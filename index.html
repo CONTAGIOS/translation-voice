@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Translation Voice</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1720">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#0f1720;--card:#18222e;--ink:#f2f5f8;--mut:#9fb0c0;--go:#16a34a;--stop:#dc2626;--pt:#22c55e;--en:#3b82f6;--line:#2c3a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column}
+header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;margin:0}
+#gear{width:52px;height:52px;font-size:24px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#cfg{display:none;background:var(--card);margin:0 16px 12px;border-radius:12px;padding:14px}
+#cfg.open{display:block}
+label{display:block;margin:10px 0 4px;font-size:15px;color:var(--mut)}
+input,select{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1118;color:var(--ink)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+#status{margin:0 16px;padding:14px;border-radius:14px;background:var(--card);font-size:21px;font-weight:600;text-align:center}
+#status.listen{outline:3px solid var(--go)}#status.speak{outline:3px solid #f59e0b}#status.err{outline:3px solid var(--stop)}
+#live{min-height:26px;margin:6px 16px 0;text-align:center;color:var(--mut);font-size:16px}
+#hist{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.msg{background:var(--card);border-radius:14px;padding:12px 14px;border-left:8px solid var(--pt)}
+.msg.en{border-left-color:var(--en)}
+.who{font-size:14px;color:var(--mut)}
+.orig{font-size:17px;color:#c9d4de;margin-top:2px}
+.tr{font-size:26px;font-weight:700;margin-top:6px;line-height:1.3}
+.empty{color:var(--mut);text-align:center;margin-top:20px;font-size:17px}
+footer{padding:10px 16px 20px;display:flex;flex-direction:column;gap:10px}
+#main{width:100%;height:100px;font-size:32px;font-weight:800;border:0;border-radius:22px;background:var(--go);color:#fff}
+#main.on{background:var(--stop)}
+.row{display:flex;gap:10px}
+.row button{flex:1;height:56px;font-size:18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#expect{height:44px;font-size:15px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #facc15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Translation Voice <span style="font-weight:400;font-size:16px">🇧🇷 ⇄ 🇺🇸</span></h1>
+  <button id="gear" aria-label="Configurações">⚙️</button>
+</header>
+
+<div id="cfg">
+  <label for="eng">Motor de tradução</label>
+  <select id="eng">
+    <option value="gratis">Grátis (Chrome + MyMemory) — troca por turno</option>
+    <option value="azure">Microsoft Azure — detecta o idioma sozinho</option>
+  </select>
+  <div id="azbox">
+    <label for="key">Chave do Azure Speech</label>
+    <input id="key" type="password" autocomplete="off" placeholder="cole a chave aqui">
+    <label for="reg">Região do Azure (ex.: brazilsouth, eastus)</label>
+    <input id="reg" type="text" autocomplete="off" placeholder="brazilsouth">
+  </div>
+  <label for="rate">Velocidade da voz (modo grátis)</label>
+  <input id="rate" type="range" min="0.7" max="1.3" step="0.1" value="1">
+  <p class="note">Privacidade: o app não grava áudio nem salva a conversa. O histórico some ao fechar a página. No modo grátis, sua voz é reconhecida pelo Google (Chrome) e o texto vai para o MyMemory para traduzir. No modo Azure, a voz e o texto vão para a Microsoft. A chave do Azure fica salva só neste celular.</p>
+</div>
+
+<div id="status">Toque em Iniciar</div>
+<div id="live"></div>
+<div id="hist"><p class="empty">A conversa aparece aqui.</p></div>
+
+<footer>
+  <button id="expect" hidden>Esperando: português 🇧🇷 (toque para trocar)</button>
+  <button id="main">Iniciar</button>
+  <div class="row">
+    <button id="rep">🔁 Repetir</button>
+    <button id="clr">🗑️ Apagar</button>
+  </div>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = { on:false, expect:'pt', last:null, rec:null, arec:null, wantRepeat:false, wake:null };
+const NAME = { pt:'português 🇧🇷', en:'inglês 🇺🇸' };
+const other = l => l === 'pt' ? 'en' : 'pt';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- configurações (salvas só neste aparelho) ----------
+function loadCfg(){
+  try{
+    const c = JSON.parse(localStorage.getItem('trad_cfg') || '{}');
+    if (c.engine) $('eng').value = c.engine;
+    if (c.key) $('key').value = c.key;
+    if (c.reg) $('reg').value = c.reg;
+    if (c.rate) $('rate').value = c.rate;
+  }catch(e){}
+  showAz();
+}
+function saveCfg(){
+  try{ localStorage.setItem('trad_cfg', JSON.stringify({engine:$('eng').value,key:$('key').value.trim(),reg:$('reg').value.trim(),rate:$('rate').value})); }catch(e){}
+}
+function showAz(){ $('azbox').style.display = $('eng').value === 'azure' ? 'block' : 'none'; }
+
+// ---------- tela ----------
+function status(text, kind){ const s=$('status'); s.textContent=text; s.className=kind||''; }
+function showExpect(){
+  const b=$('expect');
+  b.hidden = !(S.on && $('eng').value === 'gratis');
+  b.textContent = 'Esperando: ' + NAME[S.expect] + ' (toque para trocar)';
+}
+function addMsg(from, orig, tr){
+  const h=$('hist');
+  const e=h.querySelector('.empty'); if (e) e.remove();
+  const d=document.createElement('div');
+  d.className='msg ' + from;
+  const who=document.createElement('div'); who.className='who';
+  who.textContent = (from==='pt' ? '🇧🇷 Você (português)' : '🇺🇸 Cunhado (inglês)') + ' · ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const o=document.createElement('div'); o.className='orig'; o.textContent=orig;
+  const t=document.createElement('div'); t.className='tr'; t.textContent=tr;
+  d.append(who,o,t); h.append(d); h.scrollTop=h.scrollHeight;
+}
+
+// ---------- voz (modo grátis: voz do próprio celular) ----------
+function speakBrowser(text, lang){
+  return new Promise(res=>{
+    if (!('speechSynthesis' in window)) return res();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang = lang==='en' ? 'en-US' : 'pt-BR';
+    u.rate = +$('rate').value || 1;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').toLowerCase().startsWith(u.lang.toLowerCase()));
+    if (v) u.voice=v;
+    let done=false; const fin=()=>{ if(!done){done=true;res();} };
+    u.onend=fin; u.onerror=fin;
+    setTimeout(fin, Math.max(4000, text.length*130));
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+}
+
+// ---------- modo grátis: reconhecimento do Chrome + MyMemory ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listenOnce(lang){
+  return new Promise(res=>{
+    const r=new SR();
+    r.lang = lang==='pt' ? 'pt-BR' : 'en-US';
+    r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+    let final='', err=null;
+    r.onresult=e=>{
+      let interim='';
+      for (let i=e.resultIndex;i<e.results.length;i++){
+        const x=e.results[i];
+        if (x.isFinal) final+=x[0].transcript; else interim+=x[0].transcript;
+      }
+      $('live').textContent = interim || final;
+    };
+    r.onerror=e=>{ err=e.error; };
+    r.onend=()=>{ S.rec=null; res({text:final.trim(), err}); };
+    S.rec=r;
+    try{ r.start(); }catch(e){ S.rec=null; res({text:'', err:'start'}); }
+  });
+}
+async function translateFree(text, from){
+  const pair=(from==='pt'?'pt-BR':'en-US')+'|'+(from==='pt'?'en-US':'pt-BR');
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,480))+'&langpair='+encodeURIComponent(pair));
+  if (!r.ok) throw new Error('http '+r.status);
+  const j=await r.json();
+  const t=j && j.responseData && j.responseData.translatedText;
+  if (!t) throw new Error('vazio');
+  return t;
+}
+async function loopFree(){
+  if (!SR){ status('⚠️ Este navegador não reconhece voz. Use o Google Chrome.','err'); stopAll(); return; }
+  while (S.on){
+    if (S.wantRepeat){ await doRepeat(); continue; }
+    showExpect();
+    status('🎤 Ouvindo… ('+NAME[S.expect]+')','listen');
+    const r=await listenOnce(S.expect);
+    $('live').textContent='';
+    if (!S.on) break;
+    if (S.wantRepeat) continue;
+    if (r.err==='not-allowed' || r.err==='service-not-allowed'){ status('⚠️ Permita o uso do microfone para o Chrome','err'); stopAll(); break; }
+    if (r.err==='network'){ status('⚠️ Sem internet','err'); await sleep(2000); continue; }
+    if (r.err==='aborted') continue; // parado pelo botão de troca ou de repetir
+    if (!r.text){ S.expect=other(S.expect); continue; } // ninguém falou: tenta o outro idioma
+    const from=S.expect, to=other(from);
+    status('🔄 Traduzindo…');
+    let tr;
+    try{ tr=await translateFree(r.text, from); }
+    catch(e){ status('⚠️ Não consegui traduzir (internet ou limite diário)','err'); await sleep(2000); continue; }
+    if (!S.on) break;
+    addMsg(from, r.text, tr);
+    S.last={text:tr, lang:to};
+    status('🔊 Falando em '+NAME[to]+'…','speak');
+    await speakBrowser(tr, to);
+    S.expect=to; // depois que eu falo, quem responde é o outro
+  }
+}
+
+// ---------- modo Azure: detecta o idioma sozinho ----------
+let sdkP=null;
+function loadSdk(){
+  return sdkP || (sdkP=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js';
+    s.onload=()=> window.SpeechSDK ? res(window.SpeechSDK) : rej(new Error('sdk'));
+    s.onerror=()=>{ sdkP=null; rej(new Error('sdk')); };
+    document.head.appendChild(s);
+  }));
+}
+function azureOnce(sdk, key, reg){
+  return new Promise(res=>{
+    let rec;
+    try{
+      const cfg=sdk.SpeechTranslationConfig.fromSubscription(key, reg);
+      cfg.addTargetLanguage('en'); cfg.addTargetLanguage('pt');
+      const auto=sdk.AutoDetectSourceLanguageConfig.fromLanguages(['pt-BR','en-US']);
+      rec=sdk.TranslationRecognizer.FromConfig(cfg, auto, sdk.AudioConfig.fromDefaultMicrophoneInput());
+    }catch(e){ return res({err:'config'}); }
+    S.arec=rec;
+    rec.recognizing=(s,e)=>{ $('live').textContent=e.result.text; };
+    const end=v=>{ S.arec=null; try{rec.close();}catch(e){} res(v); };
+    rec.recognizeOnceAsync(result=>{
+      if (result.reason===sdk.ResultReason.TranslatedSpeech && result.text){
+        let lang='';
+        try{ lang=sdk.AutoDetectSourceLanguageResult.fromResult(result).language || ''; }catch(e){}
+        let from = lang.toLowerCase().startsWith('en') ? 'en' : lang.toLowerCase().startsWith('pt') ? 'pt' : '';
+        if (!from) from = (result.translations.get('pt')||'').trim()===result.text.trim() ? 'pt' : 'en';
+        end({text:result.text, from, tr:result.translations.get(other(from))||''});
+      } else if (result.reason===sdk.ResultReason.Canceled){
+        const c=sdk.CancellationDetails.fromResult(result);
+        end({err:'cancel', detail:c && c.errorDetails});
+      } else end({});
+    }, err=>end({err:'fail', detail:String(err)}));
+  });
+}
+function speakAzure(sdk, key, reg, text, lang){
+  return new Promise(res=>{
+    let done=false, syn=null;
+    const fin=()=>{ if(!done){ done=true; try{ syn && syn.close(); }catch(e){} res(); } };
+    try{
+      const cfg=sdk.SpeechConfig.fromSubscription(key, reg);
+      cfg.speechSynthesisVoiceName = lang==='en' ? 'en-US-JennyNeural' : 'pt-BR-FranciscaNeural';
+      const player=new sdk.SpeakerAudioDestination();
+      player.onAudioEnd=fin; // só volta a ouvir quando o áudio termina de tocar
+      syn=new sdk.SpeechSynthesizer(cfg, sdk.AudioConfig.fromSpeakerOutput(player));
+      syn.speakTextAsync(text, r=>{ if (r.reason!==sdk.ResultReason.SynthesizingAudioCompleted) fin(); }, ()=>fin());
+    }catch(e){ return fin(); }
+    setTimeout(fin, Math.max(6000, text.length*160));
+  });
+}
+async function loopAzure(){
+  const key=$('key').value.trim(), reg=$('reg').value.trim();
+  if (!key || !reg){ status('⚙️ Coloque a chave e a região do Azure nas configurações','err'); $('cfg').classList.add('open'); stopAll(); return; }
+  status('⏳ Carregando o motor da Microsoft…');
+  let sdk;
+  try{ sdk=await loadSdk(); }catch(e){ status('⚠️ Não consegui carregar o motor (internet?)','err'); stopAll(); return; }
+  while (S.on){
+    if (S.wantRepeat){ await doRepeat(); continue; }
+    status('🎤 Ouvindo… (português ou inglês)','listen');
+    const r=await azureOnce(sdk, key, reg);
+    $('live').textContent='';
+    if (!S.on) break;
+    if (S.wantRepeat) continue;
+    if (r.err==='cancel' || r.err==='config'){
+      status('⚠️ Erro no Azure: confira a chave, a região e a internet','err');
+      if (r.detail) $('live').textContent=r.detail;
+      stopAll(); break;
+    }
+    if (!r.text || !r.tr) continue;
+    const to=other(r.from);
+    addMsg(r.from, r.text, r.tr);
+    S.last={text:r.tr, lang:to};
+    status('🔊 Falando em '+NAME[to]+'…','speak');
+    await speakAzure(sdk, key, reg, r.tr, to);
+  }
+}
+
+// ---------- repetir / iniciar / parar ----------
+async function speakAny(text, lang){
+  if ($('eng').value==='azure' && window.SpeechSDK && $('key').value.trim())
+    return speakAzure(window.SpeechSDK, $('key').value.trim(), $('reg').value.trim(), text, lang);
+  return speakBrowser(text, lang);
+}
+async function doRepeat(){
+  S.wantRepeat=false;
+  if (!S.last) return;
+  status('🔁 Repetindo…','speak');
+  await speakAny(S.last.text, S.last.lang);
+}
+function abortListening(){
+  try{ S.rec && S.rec.abort(); }catch(e){}
+  try{ S.arec && S.arec.close(); }catch(e){}
+}
+async function startAll(){
+  saveCfg();
+  S.on=true; S.expect='pt';
+  $('main').textContent='Parar'; $('main').classList.add('on');
+  $('cfg').classList.remove('open');
+  try{ S.wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; }catch(e){ S.wake=null; }
+  if ($('eng').value==='azure') loopAzure(); else loopFree();
+}
+function stopAll(){
+  S.on=false; S.wantRepeat=false;
+  abortListening();
+  try{ speechSynthesis.cancel(); }catch(e){}
+  try{ S.wake && S.wake.release(); }catch(e){}
+  S.wake=null;
+  $('main').textContent='Iniciar'; $('main').classList.remove('on');
+  showExpect();
+  if (!/⚠️|⚙️/.test($('status').textContent)) status('Parado. Toque em Iniciar');
+}
+
+$('main').addEventListener('click', ()=>{ S.on ? stopAll() : startAll(); });
+$('rep').addEventListener('click', ()=>{
+  if (!S.last){ status('Ainda não há tradução para repetir'); return; }
+  if (S.on){ S.wantRepeat=true; abortListening(); }
+  else doRepeat().then(()=>status('Parado. Toque em Iniciar'));
+});
+$('clr').addEventListener('click', ()=>{
+  $('hist').innerHTML='<p class="empty">A conversa aparece aqui.</p>';
+  S.last=null;
+});
+$('expect').addEventListener('click', ()=>{ S.expect=other(S.expect); showExpect(); abortListening(); });
+$('gear').addEventListener('click', ()=>$('cfg').classList.toggle('open'));
+$('eng').addEventListener('change', ()=>{ showAz(); saveCfg(); });
+['key','reg','rate'].forEach(id=>$(id).addEventListener('change', saveCfg));
+document.addEventListener('visibilitychange', async ()=>{
+  if (S.on && document.visibilityState==='visible' && navigator.wakeLock){ try{ S.wake=await navigator.wakeLock.request('screen'); }catch(e){} }
+});
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+loadCfg();
+if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

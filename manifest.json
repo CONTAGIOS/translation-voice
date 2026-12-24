@@ -1,0 +1,20 @@
+{
+ "name": "Translation Voice",
+ "short_name": "Translation Voice",
+ "description": "Tradução de conversa por voz, português ⇄ inglês.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0f1720",
+ "theme_color": "#0f1720",
+ "lang": "pt-BR",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}
