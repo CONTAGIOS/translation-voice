@@ -2,86 +2,132 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Translation Voice</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f1720">
-<link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1720;--card:#18222e;--ink:#f2f5f8;--mut:#9fb0c0;--go:#16a34a;--stop:#dc2626;--pt:#22c55e;--en:#3b82f6;--line:#2c3a4a}
-*{box-sizing:border-box;min-width:0}
+:root{--bg:#0b1220;--s1:#121a2b;--s2:#1a2438;--ink:#eef2f7;--mut:#93a1b5;--line:#243049;--pt:#22c55e;--en:#3b82f6;--spk:#f59e0b;--stop:#ef4444}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column}
-header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:21px;margin:0}
-#gear{width:52px;height:52px;font-size:24px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#cfg{display:none;background:var(--card);margin:0 16px 12px;border-radius:12px;padding:14px}
-#cfg.open{display:block}
-label{display:block;margin:10px 0 4px;font-size:15px;color:var(--mut)}
-input,select{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1118;color:var(--ink)}
-.note{font-size:14px;color:var(--mut);margin:10px 0 0}
-#status{margin:0 16px;padding:14px;border-radius:14px;background:var(--card);font-size:21px;font-weight:600;text-align:center}
-#status.listen{outline:3px solid var(--go)}#status.speak{outline:3px solid #f59e0b}#status.err{outline:3px solid var(--stop)}
-#live{min-height:26px;margin:6px 16px 0;text-align:center;color:var(--mut);font-size:16px}
-#hist{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
-.msg{background:var(--card);border-radius:14px;padding:12px 14px;border-left:8px solid var(--pt)}
-.msg.en{border-left-color:var(--en)}
-.who{font-size:14px;color:var(--mut)}
-.orig{font-size:17px;color:#c9d4de;margin-top:2px}
-.tr{font-size:26px;font-weight:700;margin-top:6px;line-height:1.3}
-.empty{color:var(--mut);text-align:center;margin-top:20px;font-size:17px}
-footer{padding:10px 16px 20px;display:flex;flex-direction:column;gap:10px}
-#main{width:100%;height:100px;font-size:32px;font-weight:800;border:0;border-radius:22px;background:var(--go);color:#fff}
-#main.on{background:var(--stop)}
-.row{display:flex;gap:10px}
-.row button{flex:1;height:56px;font-size:18px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#expect{height:44px;font-size:15px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--mut)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #facc15}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #facc15;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* topo */
+header{display:flex;align-items:center;gap:12px;padding:14px 16px 6px}
+.logo{width:40px;height:40px;border-radius:12px;display:block}
+.brand{flex:1}
+.brand b{display:block;font-size:20px;line-height:1.1}
+.brand span{font-size:13px;color:var(--mut)}
+.icon{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center;font-size:20px}
+
+/* idiomas */
+.langs{display:flex;gap:10px;padding:8px 16px 4px;align-items:center}
+.lang{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:16px;border:2px solid var(--line);background:var(--s1);font-weight:700;font-size:16px;transition:border-color .2s,background .2s}
+.lang.on.pt{border-color:var(--pt);background:rgba(34,197,94,.12)}
+.lang.on.en{border-color:var(--en);background:rgba(59,130,246,.14)}
+.swap{color:var(--mut);font-size:20px}
+
+/* estado */
+#status{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 16px 0;min-height:30px;color:var(--mut);font-size:16px;font-weight:600;text-align:center}
+#status i{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+#status.listen i{background:var(--pt);animation:blink 1s infinite}
+#status.trans i{background:#a78bfa;animation:blink .6s infinite}
+#status.speak i{background:var(--spk)}
+#status.err{color:#fca5a5}#status.err i{background:var(--stop)}
+@keyframes blink{50%{opacity:.25}}
+#live{min-height:24px;margin:2px 20px 0;text-align:center;color:#c7d2e0;font-size:16px;font-style:italic}
+
+/* conversa */
+#hist{flex:1;overflow-y:auto;padding:10px 14px 18px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--mut);max-width:300px;font-size:16px}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+.msg{max-width:88%;padding:12px 14px 10px;border-radius:20px;background:var(--s2);border:1px solid var(--line);position:relative}
+.msg.pt{align-self:flex-start;border-bottom-left-radius:6px;background:linear-gradient(180deg,rgba(34,197,94,.16),rgba(34,197,94,.06));border-color:rgba(34,197,94,.35)}
+.msg.en{align-self:flex-end;border-bottom-right-radius:6px;background:linear-gradient(180deg,rgba(59,130,246,.18),rgba(59,130,246,.07));border-color:rgba(59,130,246,.4)}
+.who{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.orig{font-size:15px;color:#b9c4d3;margin-top:3px}
+.tr{font-size:24px;font-weight:750;line-height:1.28;margin-top:6px;padding-right:34px}
+.say{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);font-size:16px}
+
+/* rodapé */
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 22px 18px;background:linear-gradient(0deg,var(--bg) 70%,transparent)}
+.side{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font-size:13px;color:var(--mut)}
+.side span{width:54px;height:54px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;font-size:22px}
+#main{width:104px;height:104px;border-radius:50%;border:0;background:var(--pt);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:16px;box-shadow:0 10px 30px rgba(34,197,94,.35);position:relative;transition:background .2s,box-shadow .2s}
+#main svg{width:38px;height:38px}
+#main.on{background:var(--stop);box-shadow:0 10px 30px rgba(239,68,68,.35)}
+#main.on::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(239,68,68,.55);animation:ring 1.6s infinite}
+#main.speaking.on{background:var(--spk);box-shadow:0 10px 30px rgba(245,158,11,.35)}
+#main.speaking.on::after{border-color:rgba(245,158,11,.55)}
+@keyframes ring{0%{transform:scale(.92);opacity:1}100%{transform:scale(1.18);opacity:0}}
+
+/* configurações */
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+#sheet.open{display:flex}
+.panel{width:100%;max-height:85vh;overflow:auto;background:var(--s1);border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.panel h2{margin:0 0 6px;font-size:20px}
+label{display:block;margin:14px 0 6px;font-size:14px;color:var(--mut)}
+select,input{width:100%;font:16px system-ui,sans-serif;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--ink)}
+input[type=range]{padding:0;accent-color:var(--pt)}
+.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+.done{width:100%;height:52px;margin-top:16px;border-radius:14px;border:0;background:var(--pt);color:#fff;font-weight:800;font-size:17px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Translation Voice <span style="font-weight:400;font-size:16px">🇧🇷 ⇄ 🇺🇸</span></h1>
-  <button id="gear" aria-label="Configurações">⚙️</button>
+  <img class="logo" src="icon-192.png" alt="">
+  <div class="brand"><b>Translation Voice</b><span>Português ⇄ English</span></div>
+  <button class="icon" id="gear" aria-label="Configurações">⚙️</button>
 </header>
 
-<div id="cfg">
-  <label for="eng">Motor de tradução</label>
-  <select id="eng">
-    <option value="gratis">Grátis (Chrome + MyMemory) — troca por turno</option>
-    <option value="azure">Microsoft Azure — detecta o idioma sozinho</option>
-  </select>
-  <div id="azbox">
-    <label for="key">Chave do Azure Speech</label>
-    <input id="key" type="password" autocomplete="off" placeholder="cole a chave aqui">
-    <label for="reg">Região do Azure (ex.: brazilsouth, eastus)</label>
-    <input id="reg" type="text" autocomplete="off" placeholder="brazilsouth">
-  </div>
-  <label for="rate">Velocidade da voz (modo grátis)</label>
-  <input id="rate" type="range" min="0.7" max="1.3" step="0.1" value="1">
-  <p class="note">Privacidade: o app não grava áudio nem salva a conversa. O histórico some ao fechar a página. No modo grátis, sua voz é reconhecida pelo Google (Chrome) e o texto vai para o MyMemory para traduzir. No modo Azure, a voz e o texto vão para a Microsoft. A chave do Azure fica salva só neste celular.</p>
+<div class="langs">
+  <button class="lang pt on" id="lpt" aria-label="Esperar português">🇧🇷 Português</button>
+  <span class="swap">⇄</span>
+  <button class="lang en" id="len" aria-label="Esperar inglês">🇺🇸 English</button>
 </div>
 
-<div id="status">Toque em Iniciar</div>
+<div id="status"><i></i><span id="stxt">Toque no microfone para começar</span></div>
 <div id="live"></div>
-<div id="hist"><p class="empty">A conversa aparece aqui.</p></div>
+
+<div id="hist"><div class="empty"><b>Pronto para conversar</b>Toque no microfone e fale em português. Depois, a outra pessoa responde em inglês.</div></div>
 
 <footer>
-  <button id="expect" hidden>Esperando: português 🇧🇷 (toque para trocar)</button>
-  <button id="main">Iniciar</button>
-  <div class="row">
-    <button id="rep">🔁 Repetir</button>
-    <button id="clr">🗑️ Apagar</button>
-  </div>
+  <button class="side" id="rep" aria-label="Repetir a última tradução"><span>🔁</span>Repetir</button>
+  <button id="main" aria-label="Iniciar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg><span id="mtxt">Iniciar</span></button>
+  <button class="side" id="clr" aria-label="Apagar a conversa"><span>🗑️</span>Apagar</button>
 </footer>
+
+<div id="sheet">
+  <div class="panel">
+    <h2>Configurações</h2>
+    <label for="eng">Motor de tradução</label>
+    <select id="eng">
+      <option value="gratis">Grátis (Chrome + MyMemory) — troca por turno</option>
+      <option value="azure">Microsoft Azure — detecta o idioma sozinho</option>
+    </select>
+    <div id="azbox">
+      <label for="key">Chave do Azure Speech</label>
+      <input id="key" type="password" autocomplete="off" placeholder="cole a chave aqui">
+      <label for="reg">Região do Azure (ex.: brazilsouth, eastus)</label>
+      <input id="reg" type="text" autocomplete="off" placeholder="brazilsouth">
+    </div>
+    <label for="rate">Velocidade da voz</label>
+    <input id="rate" type="range" min="0.7" max="1.3" step="0.1" value="1">
+    <p class="note">Privacidade: o app não grava áudio nem salva a conversa; o histórico some ao fechar. No modo grátis, a voz é reconhecida pelo Google (Chrome) e o texto vai para o MyMemory. No modo Azure, voz e texto vão para a Microsoft. A chave do Azure fica salva só neste celular.</p>
+    <button class="done" id="done">Pronto</button>
+  </div>
+</div>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const S = { on:false, expect:'pt', last:null, rec:null, arec:null, wantRepeat:false, wake:null };
-const NAME = { pt:'português 🇧🇷', en:'inglês 🇺🇸' };
+const NAME = { pt:'português', en:'inglês' };
 const other = l => l === 'pt' ? 'en' : 'pt';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -102,23 +148,36 @@ function saveCfg(){
 function showAz(){ $('azbox').style.display = $('eng').value === 'azure' ? 'block' : 'none'; }
 
 // ---------- tela ----------
-function status(text, kind){ const s=$('status'); s.textContent=text; s.className=kind||''; }
-function showExpect(){
-  const b=$('expect');
-  b.hidden = !(S.on && $('eng').value === 'gratis');
-  b.textContent = 'Esperando: ' + NAME[S.expect] + ' (toque para trocar)';
-}
+function status(text, kind){ $('stxt').textContent=text; $('status').className=kind||''; $('main').classList.toggle('speaking', kind==='speak'); }
+function showLang(l){ $('lpt').classList.toggle('on', l==='pt'); $('len').classList.toggle('on', l==='en'); }
 function addMsg(from, orig, tr){
   const h=$('hist');
   const e=h.querySelector('.empty'); if (e) e.remove();
   const d=document.createElement('div');
   d.className='msg ' + from;
   const who=document.createElement('div'); who.className='who';
-  who.textContent = (from==='pt' ? '🇧🇷 Você (português)' : '🇺🇸 Cunhado (inglês)') + ' · ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  who.textContent = (from==='pt' ? '🇧🇷 Português → 🇺🇸' : '🇺🇸 English → 🇧🇷') + ' · ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const o=document.createElement('div'); o.className='orig'; o.textContent=orig;
   const t=document.createElement('div'); t.className='tr'; t.textContent=tr;
-  d.append(who,o,t); h.append(d); h.scrollTop=h.scrollHeight;
+  const b=document.createElement('button'); b.className='say'; b.textContent='🔊'; b.setAttribute('aria-label','Ouvir de novo');
+  const to=other(from);
+  b.addEventListener('click', ()=>{ S.last={text:tr, lang:to}; $('rep').click(); });
+  d.append(who,o,t,b); h.append(d); h.scrollTop=h.scrollHeight;
 }
+
+// ---------- descobrir o idioma pelo texto (modo grátis) ----------
+const EN = new Set('the you i is are to and of it what how my your this that have can in on for with we he she they be not wanna gonna hey hi hello yes yeah okay ok thanks thank please where when why good morning night love was were will would there here so just very much like know think want going doing do does did am im its dont cant whats thats nice great sorry sure well'.split(' '));
+const PT = new Set('o os as de da das dos que e é eu você voce vocês não nao um uma para pra com isso está esta tá ta como meu minha sim obrigado obrigada bom boa dia tudo bem oi olá ola na nas nos por mais muito quando onde porque ele ela nós nos aqui aí ai também tambem então entao vai vou estou foi ser ter tem já ja agora hoje amanhã ontem gente cadê cade legal certo quero acho sei'.split(' '));
+function guessLang(text){
+  const words = text.toLowerCase().replace(/[^a-zà-ÿ'\s]/g,' ').replace(/'/g,'').split(/\s+/).filter(Boolean);
+  let en=0, pt=0;
+  for (const w of words){ if (EN.has(w)) en++; if (PT.has(w)) pt++; }
+  if (/[ãõçáéíóúâêôà]/i.test(text)) pt+=2;
+  if (en>pt && en>=1) return 'en';
+  if (pt>en && pt>=1) return 'pt';
+  return '';
+}
+const norm = s => s.toLowerCase().replace(/[^a-zà-ÿ0-9]/g,'');
 
 // ---------- voz (modo grátis: voz do próprio celular) ----------
 function speakBrowser(text, lang){
@@ -167,31 +226,44 @@ async function translateFree(text, from){
   if (!t) throw new Error('vazio');
   return t;
 }
+// Traduz e corrige quando a pessoa falou no idioma "errado" para a vez
+async function smartTranslate(text, expected){
+  let from = guessLang(text) || expected;
+  let tr = await translateFree(text, from);
+  if (norm(tr) === norm(text)){
+    const alt = other(from);
+    try{
+      const tr2 = await translateFree(text, alt);
+      if (norm(tr2) !== norm(text)){ from = alt; tr = tr2; }
+    }catch(e){}
+  }
+  return { from, tr };
+}
 async function loopFree(){
   if (!SR){ status('⚠️ Este navegador não reconhece voz. Use o Google Chrome.','err'); stopAll(); return; }
   while (S.on){
     if (S.wantRepeat){ await doRepeat(); continue; }
-    showExpect();
-    status('🎤 Ouvindo… ('+NAME[S.expect]+')','listen');
+    showLang(S.expect);
+    status('Ouvindo… fale em '+NAME[S.expect],'listen');
     const r=await listenOnce(S.expect);
     $('live').textContent='';
     if (!S.on) break;
     if (S.wantRepeat) continue;
-    if (r.err==='not-allowed' || r.err==='service-not-allowed'){ status('⚠️ Permita o uso do microfone para o Chrome','err'); stopAll(); break; }
+    if (r.err==='not-allowed' || r.err==='service-not-allowed'){ status('⚠️ Permita o uso do microfone','err'); stopAll(); break; }
     if (r.err==='network'){ status('⚠️ Sem internet','err'); await sleep(2000); continue; }
-    if (r.err==='aborted') continue; // parado pelo botão de troca ou de repetir
+    if (r.err==='aborted') continue; // parado pelo botão de idioma ou de repetir
     if (!r.text){ S.expect=other(S.expect); continue; } // ninguém falou: tenta o outro idioma
-    const from=S.expect, to=other(from);
-    status('🔄 Traduzindo…');
-    let tr;
-    try{ tr=await translateFree(r.text, from); }
+    status('Traduzindo…','trans');
+    let res;
+    try{ res=await smartTranslate(r.text, S.expect); }
     catch(e){ status('⚠️ Não consegui traduzir (internet ou limite diário)','err'); await sleep(2000); continue; }
     if (!S.on) break;
-    addMsg(from, r.text, tr);
-    S.last={text:tr, lang:to};
-    status('🔊 Falando em '+NAME[to]+'…','speak');
-    await speakBrowser(tr, to);
-    S.expect=to; // depois que eu falo, quem responde é o outro
+    const from=res.from, to=other(from);
+    addMsg(from, r.text, res.tr);
+    S.last={text:res.tr, lang:to};
+    status('Falando em '+NAME[to]+'…','speak');
+    await speakBrowser(res.tr, to);
+    S.expect=to; // depois de uma fala, quem responde é o outro
   }
 }
 
@@ -249,13 +321,14 @@ function speakAzure(sdk, key, reg, text, lang){
 }
 async function loopAzure(){
   const key=$('key').value.trim(), reg=$('reg').value.trim();
-  if (!key || !reg){ status('⚙️ Coloque a chave e a região do Azure nas configurações','err'); $('cfg').classList.add('open'); stopAll(); return; }
-  status('⏳ Carregando o motor da Microsoft…');
+  if (!key || !reg){ status('⚙️ Coloque a chave e a região do Azure nas configurações','err'); $('sheet').classList.add('open'); stopAll(); return; }
+  status('Carregando o motor da Microsoft…','trans');
   let sdk;
   try{ sdk=await loadSdk(); }catch(e){ status('⚠️ Não consegui carregar o motor (internet?)','err'); stopAll(); return; }
+  showLang('');
   while (S.on){
     if (S.wantRepeat){ await doRepeat(); continue; }
-    status('🎤 Ouvindo… (português ou inglês)','listen');
+    status('Ouvindo… português ou inglês','listen');
     const r=await azureOnce(sdk, key, reg);
     $('live').textContent='';
     if (!S.on) break;
@@ -267,9 +340,10 @@ async function loopAzure(){
     }
     if (!r.text || !r.tr) continue;
     const to=other(r.from);
+    showLang(r.from);
     addMsg(r.from, r.text, r.tr);
     S.last={text:r.tr, lang:to};
-    status('🔊 Falando em '+NAME[to]+'…','speak');
+    status('Falando em '+NAME[to]+'…','speak');
     await speakAzure(sdk, key, reg, r.tr, to);
   }
 }
@@ -283,7 +357,7 @@ async function speakAny(text, lang){
 async function doRepeat(){
   S.wantRepeat=false;
   if (!S.last) return;
-  status('🔁 Repetindo…','speak');
+  status('Repetindo…','speak');
   await speakAny(S.last.text, S.last.lang);
 }
 function abortListening(){
@@ -292,9 +366,8 @@ function abortListening(){
 }
 async function startAll(){
   saveCfg();
-  S.on=true; S.expect='pt';
-  $('main').textContent='Parar'; $('main').classList.add('on');
-  $('cfg').classList.remove('open');
+  S.on=true;
+  $('mtxt').textContent='Parar'; $('main').classList.add('on'); $('main').setAttribute('aria-label','Parar');
   try{ S.wake = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; }catch(e){ S.wake=null; }
   if ($('eng').value==='azure') loopAzure(); else loopFree();
 }
@@ -304,29 +377,36 @@ function stopAll(){
   try{ speechSynthesis.cancel(); }catch(e){}
   try{ S.wake && S.wake.release(); }catch(e){}
   S.wake=null;
-  $('main').textContent='Iniciar'; $('main').classList.remove('on');
-  showExpect();
-  if (!/⚠️|⚙️/.test($('status').textContent)) status('Parado. Toque em Iniciar');
+  $('mtxt').textContent='Iniciar'; $('main').classList.remove('on','speaking'); $('main').setAttribute('aria-label','Iniciar');
+  showLang(S.expect);
+  if (!/⚠️|⚙️/.test($('stxt').textContent)) status('Parado. Toque no microfone');
+}
+function setExpect(l){
+  S.expect=l; showLang(l);
+  if (S.on && $('eng').value==='gratis') abortListening();
 }
 
 $('main').addEventListener('click', ()=>{ S.on ? stopAll() : startAll(); });
 $('rep').addEventListener('click', ()=>{
   if (!S.last){ status('Ainda não há tradução para repetir'); return; }
   if (S.on){ S.wantRepeat=true; abortListening(); }
-  else doRepeat().then(()=>status('Parado. Toque em Iniciar'));
+  else doRepeat().then(()=>status('Parado. Toque no microfone'));
 });
 $('clr').addEventListener('click', ()=>{
-  $('hist').innerHTML='<p class="empty">A conversa aparece aqui.</p>';
+  $('hist').innerHTML='<div class="empty"><b>Conversa apagada</b>Toque no microfone para começar de novo.</div>';
   S.last=null;
 });
-$('expect').addEventListener('click', ()=>{ S.expect=other(S.expect); showExpect(); abortListening(); });
-$('gear').addEventListener('click', ()=>$('cfg').classList.toggle('open'));
+$('lpt').addEventListener('click', ()=>setExpect('pt'));
+$('len').addEventListener('click', ()=>setExpect('en'));
+$('gear').addEventListener('click', ()=>$('sheet').classList.add('open'));
+$('done').addEventListener('click', ()=>{ saveCfg(); $('sheet').classList.remove('open'); });
+$('sheet').addEventListener('click', e=>{ if (e.target.id==='sheet'){ saveCfg(); $('sheet').classList.remove('open'); } });
 $('eng').addEventListener('change', ()=>{ showAz(); saveCfg(); });
 ['key','reg','rate'].forEach(id=>$(id).addEventListener('change', saveCfg));
 document.addEventListener('visibilitychange', async ()=>{
   if (S.on && document.visibilityState==='visible' && navigator.wakeLock){ try{ S.wake=await navigator.wakeLock.request('screen'); }catch(e){} }
 });
-if ('speechSynthesis' in window) speechSynthesis.getVoices();
+if ('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices(); }
 loadCfg();
 if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
